@@ -1,7 +1,8 @@
 name: Data contract
 
 # Fails when the engine golden and the viewer copy of the data contract
-# (BlutilsOutput <-> BlutilsResult) differ at the pinned submodule commits.
+# (BlutilsOutput <-> BlutilsResult), or the two copies of the reference
+# database catalog, differ at the pinned submodule commits.
 
 on:
   push:
@@ -40,3 +41,22 @@ jobs:
             exit 1
           fi
           echo "Data contract golden and UI copy are identical."
+
+      - name: Compare the reference database catalog with the UI copy
+        run: |
+          catalog=modules/blutils/core/assets/reference-databases.json
+          copy=modules/blutils-ui/src/constants/reference-databases.json
+          for file in "$catalog" "$copy"; do
+            if [ ! -f "$file" ]; then
+              echo "::error file=$file::Missing reference database catalog $file"
+              exit 1
+            fi
+          done
+          if ! cmp "$catalog" "$copy"; then
+            echo "::error::Catalog drift: $copy differs from $catalog."
+            echo "Copy the engine file over the viewer copy and bump both"
+            echo "submodule pointers."
+            diff -u "$catalog" "$copy" || true
+            exit 1
+          fi
+          echo "Reference database catalog and UI copy are identical."

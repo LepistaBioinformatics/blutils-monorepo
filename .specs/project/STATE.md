@@ -111,3 +111,36 @@ Full registry with regression-test names: `002-tests-blutils/design.md` §2 (BUG
 - Follow-up: a direct visit to `/blutils-ui/docs/...` returns GitHub's 404, because there is no
   SPA `404.html` fallback in the Pages build. This predates the rework; entering through the
   app works.
+
+## Reference database catalog (2026-12-14)
+
+- `011-reference-db-catalog`: `blu build-db list` and `blu build-db download` in the engine and
+  a `/databases` page in the viewer. Decisions D-01..D-07 in the feature `context.md` (NCBI only,
+  catalog extensible by `provider`; download + build in one command; CLI and viewer; the viewer
+  shows the CLI commands for the selected database).
+- The catalog JSON is a second cross-module contract (engine file copied to the viewer, drift
+  check in `contract.yml`).
+- Implemented in the working trees of both submodules and the monorepo; released as engine 9.1.0.
+- Not run: the build step against a real BLAST+ (not installed on the development host). It is
+  covered with a fake `blastdbcmd`; the download and extraction were run against NCBI.
+- Deferred: SILVA/UNITE providers, mirrors, resumable downloads.
+- `012-docs-interactive-commands` (2026-12-14): book pages declare parameters and opt command
+  blocks in; the Docs page shows inputs and adapts the commands.
+- Viewer palette reworked on 2026-12-14 at the user's request: Tailwind `gray` overridden with
+  violet-tinted neutrals, light canvas `#f1f0f6`, accents moved from `science` amber to `brand`
+  violet, no rounded corners on elements with a thick one-sided border.
+- Long commands are shown one option per line with `\` continuations (viewer and CLI output).
+- `013-shared-code-block-and-docs-refresh` (2026-12-14): one `CodeBlock` component for the
+  Databases and Docs pages; book and README checked against `blu 9.0.0`; viewer screenshots
+  retaken.
+- Open question for the engine: `--blast-out-file` / `--blutils-out-file` replace everything after
+  the last dot of the given name (`blast.out.tsv` is written as `blast.out.out`). Documented, not
+  changed.
+- `014-ui-i18n` (2026-12-14): viewer interface in en, pt-BR, es and zh-CN through a typed layer in
+  `src/i18n` (no library). English text is the source and is unchanged. Open points
+  are listed in the feature spec.
+- Released on 2026-12-14: engine 9.1.0 (tag, GitHub release, crates.io) and the viewer deploy with
+  the Databases page, interactive docs and the four interface languages. The engine's release
+  workflow could not publish because the `CARGO_REGISTRY_TOKEN` repository secret is empty; the
+  crates were published with `./publish-all.sh` from a local checkout, as for 9.0.0.
+

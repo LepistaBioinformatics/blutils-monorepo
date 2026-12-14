@@ -44,12 +44,14 @@ architecture**. Members:
   `core/src/use_cases/`. The use case directory names ARE the feature catalog
   (`run_blast_and_build_consensus`, `build_consensus_identities`,
   `build_blutils_db_from_ncbi_files`, `build_qiime_db_from_blutils_db`,
-  `build_kraken_db_from_ncbi_files`, `parse_consensus_as_tabular`).
+  `build_kraken_db_from_ncbi_files`, `parse_consensus_as_tabular`,
+  `list_reference_databases`, `download_reference_database`).
 - `ports/cli/` (`blutils-cli`) — the `blu` binary, the only user-facing entry
   point. Uses `clap` (derive). Subcommands: `build-db`, `blastn`, `check`.
 - `adapters/proc/` (`blutils-proc-adapter`) — shells out to the external
   `ncbi-blast+` toolchain via `subprocess`. This is where the actual `blastn`
-  process invocation lives.
+  process invocation lives, and where `curl`/`tar` are invoked for
+  `blu build-db download`.
 
 Dependency direction is `ports/cli → core` and `ports/cli → adapters/proc`;
 `core` depends on neither. Keep new business logic in `core/use_cases`, keep
@@ -86,6 +88,12 @@ Key code: `src/types/BlutilsResult.ts` is the consumed data contract;
 `src/pages`, `src/components`, `src/functions` (e.g. `kebab-to-scientific-name`)
 handle rendering of taxonomic results.
 
+Interface text is translated (en, pt-BR, es, zh-CN) through `src/i18n`: messages
+live in `src/i18n/locales/<locale>/<namespace>.ts`, English is the source and the
+other locales are typed against it, so a missing key fails `tsc`. New interface
+text goes through `useI18n().t(...)` and needs all four languages. Data (taxa,
+ids, CLI commands, the reference database catalog) is never translated.
+
 ### Commands (run inside `modules/blutils-ui`)
 
 ```bash
@@ -116,3 +124,45 @@ serialized field in `core/src/domain/dtos`, you must update the matching field i
 `blutils-ui/src/types/BlutilsResult.ts`, and vice versa** — a silent mismatch
 here breaks the viewer with no compile error. Field names use camelCase because
 of the serde attribute; preserve that when adding fields.
+
+## The reference database catalog (second cross-module contract)
+
+`modules/blutils/core/assets/reference-databases.json` lists the marker
+databases `blu build-db list` / `blu build-db download` know about. The viewer's
+`/databases` page reads a byte-for-byte copy at
+`modules/blutils-ui/src/constants/reference-databases.json` (typed by
+`src/types/ReferenceDatabase.ts`). **Edit the engine file and copy it over the
+viewer one**; `.github/workflows/contract.yml` fails when they differ.
+
+The viewer also prints the CLI commands for a database, built in
+`blutils-ui/src/functions/reference-database-commands.ts` from the output layout
+of `blu build-db download` (`<DIR>/<name>/<name>` and
+`<DIR>/<name>.blutils.json`). Changing that layout or the command flags in the
+engine means updating that function too.
+
+## Interactive commands in the book (third cross-module convention)
+
+The viewer's Docs page renders `modules/blutils/docs/book/*.md` and lets readers
+adapt the commands. A page declares parameters with HTML comments and opts
+fenced blocks in with the word `interactive`:
+
+````markdown
+<!-- blutils:param label="Database directory" default="blutils_db" -->
+
+```bash interactive
+blu build-db download ncbi-16s -o blutils_db
+```
+````
+
+The book is translated: `docs/book/<locale>/` (`pt-BR`, `es`, `zh-CN`) holds the
+same file names as the English source in `docs/book/`. The viewer loads the
+chapter of the reader's language and falls back to English with an apology when
+it is missing. A change to an English chapter must be mirrored in the three
+translations; fenced blocks and `default` values must stay identical, and images
+are shared (`../images/…`, English screenshots only).
+
+Every occurrence of a `default` inside opted-in blocks is replaced by what the
+reader types (`blutils-ui/src/pages/docs/doc-params.ts`). Keep defaults
+distinctive (a path, an accession), and do not reuse a default as a
+sub-directory name. Preview local docs with `REACT_APP_DOCS_BASE`.
+
